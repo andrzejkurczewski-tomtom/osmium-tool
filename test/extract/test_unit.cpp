@@ -2,12 +2,17 @@
 #include "test.hpp" // IWYU pragma: keep
 
 #include "exception.hpp"
+#include "extract.hpp"
+#include "extract_bbox.hpp"
 #include "geojson_file_parser.hpp"
 #include "geometry_util.hpp"
 #include "osm_file_parser.hpp"
 #include "poly_file_parser.hpp"
 
+#include <osmium/builder/attr.hpp>
 #include <osmium/memory/buffer.hpp>
+
+#include <system_error>
 
 TEST_CASE("Parse poly files") {
     osmium::memory::Buffer buffer{1024};
@@ -255,5 +260,36 @@ TEST_CASE("Ring orientation (counter-clockwise)") {
     std::vector<oc> c = {oc{0, 0}, oc{1, 0}, oc{1, 1}, oc{0, 1}, oc{0, 0}};
     REQUIRE(calculate_double_area(c) == Approx(2.0));
     REQUIRE(is_ccw(c));
+}
+
+TEST_CASE("Object counts") {
+    ObjectCounts counts;
+
+    SECTION("Nothing counted") {
+        REQUIRE(counts.to_json() == "{\"nodes\": 0, \"ways\": 0, \"relations\": 0}");
+    }
+
+    SECTION("Count objects by type") {
+        using namespace osmium::builder::attr;
+        osmium::memory::Buffer buffer{1024};
+        osmium::builder::add_node(buffer, _id(1));
+        osmium::builder::add_node(buffer, _id(2));
+        osmium::builder::add_way(buffer, _id(3));
+        osmium::builder::add_relation(buffer, _id(4));
+
+        for (const auto& item : buffer) {
+            counts.add(item);
+        }
+
+        REQUIRE(counts.nodes == 2);
+        REQUIRE(counts.ways == 1);
+        REQUIRE(counts.relations == 1);
+        REQUIRE(counts.to_json() == "{\"nodes\": 2, \"ways\": 1, \"relations\": 1}");
+    }
+}
+
+TEST_CASE("Counts file can not be written") {
+    const ExtractBBox extract{osmium::io::File{"/nonexistent-dir/out.osm.pbf"}, "", osmium::Box{}};
+    REQUIRE_THROWS_AS(extract.write_counts_file(), std::system_error);
 }
 

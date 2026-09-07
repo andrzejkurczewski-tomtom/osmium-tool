@@ -23,10 +23,37 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "extract.hpp"
 
 #include <osmium/io/writer_options.hpp>
+#include <osmium/osm/item_type.hpp>
 
+#include <cerrno>
+#include <cstdio>
+#include <fstream>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <system_error>
+
+void ObjectCounts::add(const osmium::memory::Item& item) noexcept {
+    switch (item.type()) {
+        case osmium::item_type::node:
+            ++nodes;
+            break;
+        case osmium::item_type::way:
+            ++ways;
+            break;
+        case osmium::item_type::relation:
+            ++relations;
+            break;
+        default:
+            break;
+    }
+}
+
+std::string ObjectCounts::to_json() const {
+    return "{\"nodes\": " + std::to_string(nodes) +
+           ", \"ways\": " + std::to_string(ways) +
+           ", \"relations\": " + std::to_string(relations) + "}";
+}
 
 void Extract::open_file(const osmium::io::Header& header, osmium::io::overwrite output_overwrite, osmium::io::fsync sync, OptionClean const* clean) {
     m_clean = clean;
@@ -50,6 +77,24 @@ void Extract::write(const osmium::memory::Item& item) {
         m_buffer = osmium::memory::Buffer{buffer_size, osmium::memory::Buffer::auto_grow::no};
     }
     m_buffer.push_back(item);
+    m_counts.add(item);
+}
+
+void Extract::remove_counts_file() const {
+    std::remove(counts_filename().c_str()); // a missing file is the normal case
+}
+
+void Extract::write_counts_file() const {
+    const std::string filename{counts_filename()};
+    std::ofstream file{filename, std::ios::binary};
+    if (!file.is_open()) {
+        throw std::system_error{errno, std::system_category(), "Could not open counts file '" + filename + "'"};
+    }
+    file << m_counts.to_json() << '\n';
+    file.close();
+    if (!file) {
+        throw std::system_error{errno, std::system_category(), "Could not write counts file '" + filename + "'"};
+    }
 }
 
 std::string Extract::envelope_as_text() const {

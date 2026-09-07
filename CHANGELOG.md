@@ -8,6 +8,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- New `--write-counts` option for the `extract` command. It writes the number
+  of nodes, ways, and relations of each output file into a `.counts.json` file
+  next to it, so downstream tools do not have to read the whole output file to
+  get these counts.
+
 ### Changed
 
 ### Fixed

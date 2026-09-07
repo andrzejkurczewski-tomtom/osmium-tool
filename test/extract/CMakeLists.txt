@@ -48,3 +48,44 @@ check_extract_opl(antimeridian-alaska-east-poly w42394837.osm w42394837.opl "--p
 check_extract_opl(antimeridian-alaska-west-poly w46113981.osm w46113981.opl "--polygon=extract/polygon-us-alaska.poly")
 
 #-----------------------------------------------------------------------------
+#
+#  --write-counts: the .counts.json file written next to the output file
+#  must match the reference. _input is relative to the test directory.
+#
+#-----------------------------------------------------------------------------
+
+function(check_extract_counts _name _input _output_file _reference _opts)
+    set(_tmpdir "${PROJECT_BINARY_DIR}/test/extract/counts_${_name}")
+    check_output_file(extract counts_${_name} ${_tmpdir}
+                      "extract --generator=test ${_input} ${_opts} --write-counts -o ${_tmpdir}/${_output_file}"
+                      "${_tmpdir}/${_output_file}.counts.json"
+                      "extract/${_reference}")
+endfunction()
+
+function(check_extract_counts_cfg _name _output_file _reference)
+    set(_tmpdir "${PROJECT_BINARY_DIR}/test/extract/counts_cfg_${_name}")
+    check_output_file(extract counts_cfg_${_name} ${_tmpdir}
+                      "extract --generator=test extract/input1.osm --write-counts -c ${CMAKE_CURRENT_SOURCE_DIR}/config-counts.json -d ${_tmpdir}"
+                      "${_tmpdir}/${_output_file}.counts.json"
+                      "extract/${_reference}")
+endfunction()
+
+# -b/-o path with the default strategy
+check_extract_counts(complete_ways extract/input1.osm    out.osm counts-complete-ways.json "-b 0,0,1.5,10")
+
+# every object version is counted, not every object
+check_extract_counts(history       time-filter/input.osh out.osh counts-history.json       "-b 0.5,0.5,1.5,1.5 -H")
+
+# the fork strategies select ways by their first node; for this bbox that changes the counts (upstream strategies: 6/2/3)
+check_extract_counts(complete_ways_first_node extract/input1.osm out.osm counts-complete-ways-first-node.json "-b 1.5,2.5,3,10 -s complete_ways_by_first_node_and_tags")
+check_extract_counts(smart_first_node         extract/input1.osm out.osm counts-smart-first-node.json         "-b 1.5,2.5,3,10 -s smart_by_first_node_and_tags")
+
+# -c/-d path with two extracts in one run; their counts differ, so each extract has its own counter
+check_extract_counts_cfg(a a.osm     counts-complete-ways.json)
+check_extract_counts_cfg(b b.osm.pbf counts-cfg-b.json)
+
+# no place for a counts file when writing to STDOUT: rejected in setup() for -b, per extract for a config file
+do_test(extract-counts_stdout     "osmium extract --write-counts -b 0,0,1.5,10 -f osm ${CMAKE_SOURCE_DIR}/test/extract/input1.osm" "Can not use --write-counts when writing to STDOUT")
+do_test(extract-counts_cfg_stdout "osmium extract --write-counts -c ${CMAKE_CURRENT_SOURCE_DIR}/config-counts-stdout.json ${CMAKE_SOURCE_DIR}/test/extract/input1.osm" "In extract 1: Can not use --write-counts when writing to STDOUT")
+
+#-----------------------------------------------------------------------------

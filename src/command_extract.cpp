@@ -392,6 +392,10 @@ void CommandExtract::parse_config_file() {
                 throw config_error{"Looks like you are trying to write a history file, but option --with-history is not set."};
             }
 
+            if (m_write_counts && output_file.filename().empty()) {
+                throw config_error{"Can not use --write-counts when writing to STDOUT."};
+            }
+
             if (json_bbox != item.MemberEnd()) {
                 m_extracts.push_back(std::make_unique<ExtractBBox>(output_file, description, parse_bbox(json_bbox->value)));
             } else if (json_polygon != item.MemberEnd()) {
@@ -500,6 +504,7 @@ bool CommandExtract::setup(const std::vector<std::string>& arguments) {
     ("with-history,H", "Input file and output files are history files")
     ("set-bounds", "Sets bounds (bounding box) in header")
     ("clean", po::value<std::vector<std::string>>(), "Clean attribute (version, changeset, timestamp, uid, user)")
+    ("write-counts", "Write object counts of each output file to a .counts.json file next to it")
     ;
 
     const po::options_description opts_common{add_common_options()};
@@ -592,6 +597,13 @@ bool CommandExtract::setup(const std::vector<std::string>& arguments) {
         m_set_bounds = true;
     }
 
+    if (vm.count("write-counts")) {
+        if ((vm.count("bbox") || vm.count("polygon")) && m_output_file.filename().empty()) {
+            throw argument_error{"Can not use --write-counts when writing to STDOUT."};
+        }
+        m_write_counts = true;
+    }
+
     if (vm.count("strategy")) {
         m_strategy_name = vm["strategy"].as<std::string>();
     }
@@ -611,6 +623,7 @@ void CommandExtract::show_arguments() {
     m_vout << "    config file: " << m_config_file_name << '\n';
     m_vout << "    output directory: " << m_output_directory << '\n';
     m_vout << "    attributes to clean: " << m_clean.to_string() << '\n';
+    m_vout << "    write counts: " << yes_no(m_write_counts) << '\n';
 
     m_vout << '\n';
 }
@@ -689,12 +702,23 @@ bool CommandExtract::run() {
         }
         init_header(file_header, input_header, extract->header_options());
         extract->open_file(file_header, m_output_overwrite, m_fsync, &m_clean);
+        if (m_write_counts) {
+            // the output file was just (re)created, so any counts file next to it is stale
+            extract->remove_counts_file();
+        }
     }
 
     m_strategy->run(m_vout, display_progress(), m_input_file);
 
     for (const auto& extract : m_extracts) {
         extract->close_file();
+    }
+
+    if (m_write_counts) {
+        // only once every output file is complete, so a run failing above leaves no counts file behind
+        for (const auto& extract : m_extracts) {
+            extract->write_counts_file();
+        }
     }
 
     show_memory_used();

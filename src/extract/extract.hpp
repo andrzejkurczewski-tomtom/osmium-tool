@@ -33,10 +33,28 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include <osmium/osm/box.hpp>
 #include <osmium/osm/location.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+
+/**
+ * Number of OSM objects (object versions for history files) written to an
+ * extract.
+ */
+struct ObjectCounts {
+
+    std::uint64_t nodes = 0;
+    std::uint64_t ways = 0;
+    std::uint64_t relations = 0;
+
+    void add(const osmium::memory::Item& item) noexcept;
+
+    /// One-line JSON object with the keys "nodes", "ways", "relations".
+    std::string to_json() const;
+
+}; // struct ObjectCounts
 
 class Extract {
 
@@ -49,6 +67,7 @@ class Extract {
     osmium::memory::Buffer m_buffer{buffer_size, osmium::memory::Buffer::auto_grow::no};
     std::unique_ptr<osmium::io::Writer> m_writer;
     const OptionClean* m_clean = nullptr;
+    ObjectCounts m_counts;
 
 public:
 
@@ -89,15 +108,22 @@ public:
         return m_header_options;
     }
 
-    osmium::io::Writer& writer() {
-        return *m_writer;
-    }
-
     void open_file(const osmium::io::Header& header, osmium::io::overwrite output_overwrite, osmium::io::fsync sync, OptionClean const* clean);
 
     void close_file();
 
     void write(const osmium::memory::Item& item);
+
+    /// Name of the file holding the object counts: the output file name with ".counts.json" appended.
+    std::string counts_filename() const {
+        return output() + ".counts.json";
+    }
+
+    /// Remove a counts file left over from an earlier run, if there is one.
+    void remove_counts_file() const;
+
+    /// Write the counts of the objects written so far to the counts file.
+    void write_counts_file() const;
 
     std::string envelope_as_text() const;
 

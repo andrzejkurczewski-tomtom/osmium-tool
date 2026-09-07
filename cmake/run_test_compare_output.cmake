@@ -8,6 +8,8 @@
 #  If the variable 'cmd2' is set, the command will be run and checked in the
 #  same manner.
 #  Compares output on stdout with reference file in variable 'reference'.
+#  If the variable 'result_file' is set, that file (which the command must
+#  have created) is compared with the reference file instead of stdout.
 #
 
 if(NOT cmd)
@@ -73,7 +75,13 @@ if(cmd2)
     endif()
 endif()
 
-set(compare "${CMAKE_COMMAND} -E compare_files ${reference} ${output}")
+if(result_file)
+    set(compare_file ${result_file})
+else()
+    set(compare_file ${output})
+endif()
+
+set(compare "${CMAKE_COMMAND} -E compare_files ${reference} ${compare_file}")
 message("Executing: ${compare}")
 separate_arguments(compare)
 execute_process(
@@ -82,6 +90,6 @@ execute_process(
 )
 
 if(result)
-    message(SEND_ERROR "Test output does not match '${reference}'. Output is in '${output}'.")
+    message(SEND_ERROR "Test output does not match '${reference}'. Output is in '${compare_file}'.")
 endif()
 

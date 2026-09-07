@@ -82,6 +82,25 @@ function(check_output2 _dir _name _tmpdir _command1 _command2 _reference)
     )
 endfunction()
 
+# Like check_output, but compares a file the command created (_result_file,
+# usually inside _tmpdir, which is wiped and recreated before the run) with
+# the reference instead of the command's stdout.
+function(check_output_file _dir _name _tmpdir _command _result_file _reference)
+    set(_cmd "$<TARGET_FILE:osmium> ${_command}")
+    add_test(
+        NAME "${_dir}-${_name}"
+        COMMAND ${CMAKE_COMMAND}
+        -D cmd:FILEPATH=${_cmd}
+        -D dir:PATH=${PROJECT_SOURCE_DIR}/test
+        -D tmpdir:PATH=${_tmpdir}
+        -D reference:FILEPATH=${PROJECT_SOURCE_DIR}/test/${_reference}
+        -D output:FILEPATH=${PROJECT_BINARY_DIR}/test/${_dir}/cmd-output-${_name}
+        -D result_file:FILEPATH=${_result_file}
+        -D return_code=0
+        -P ${CMAKE_SOURCE_DIR}/cmake/run_test_compare_output.cmake
+    )
+endfunction()
+
 
 #-----------------------------------------------------------------------------
 #

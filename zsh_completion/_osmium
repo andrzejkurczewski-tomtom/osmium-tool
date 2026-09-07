@@ -249,7 +249,8 @@ _osmium-extract() {
         '*-S[set strategy option]:' \
         '*--option[set strategy option]:' \
         '(--with-history)-H[input and output files are OSM history files]' \
-        '(-H)--with-history[input and output files are OSM history files]'
+        '(-H)--with-history[input and output files are OSM history files]' \
+        '--write-counts[write object counts of each output file to a .counts.json file next to it]'
 }
 
 _osmium-fileinfo() {

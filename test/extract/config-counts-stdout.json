@@ -1,0 +1,9 @@
+{
+  "extracts": [
+    {
+      "output": "-",
+      "output_format": "osm",
+      "bbox": [0, 0, 1.5, 10]
+    }
+  ]
+}

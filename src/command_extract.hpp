@@ -49,6 +49,7 @@ class CommandExtract : public CommandWithSingleOSMInput, public with_osm_output 
     std::unique_ptr<ExtractStrategy> m_strategy;
     bool m_with_history = false;
     bool m_set_bounds = false;
+    bool m_write_counts = false;
 
     void parse_config_file();
     void show_extracts();

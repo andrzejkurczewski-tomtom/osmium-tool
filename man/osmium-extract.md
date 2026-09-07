@@ -45,6 +45,22 @@ you got everything, use a small buffer around your region.
 By default no **bounds** will be set in the header of the output file. Use
 the **\--set-bounds** option if you need this.
 
+With the **\--write-counts** option every output file gets a companion file
+named like the output file with `.counts.json` appended (`berlin.osm.pbf` gets
+`berlin.osm.pbf.counts.json`), holding the number of nodes, ways, and relations
+written into that output file as a single line of JSON:
+
+    {"nodes": 1234, "ways": 56, "relations": 7}
+
+For history files every object version is counted, the same way **osmium
+fileinfo -e** counts them. A counts file left over from an earlier run is
+removed when the output file is opened, and the new one is written only after
+all output files have been closed. So a counts file always describes the output
+file next to it, and a run that fails while writing its output files leaves no
+counts file behind. Runs without **\--write-counts** leave existing counts files
+untouched; delete them before re-cutting into the same directory without the
+option.
+
 Note that **osmium extract** will never clip any OSM objects, ie. it will not
 remove node references outside the region from ways or unused relation members
 from relations. This means you might get objects that are not
@@ -104,6 +120,12 @@ to merge several extracts without problems.
     envelope of the polygon specified for the extract. Note that strategies
     other than "simple" can put nodes outside those bounds into the output
     file.
+
+\--write-counts
+:   Write the number of nodes, ways, and relations of each output file into
+    a file named like the output file with `.counts.json` appended. See the
+    **DESCRIPTION** section for the file contents. Can not be used when
+    writing to STDOUT.
 
 
 @MAN_COMMON_OPTIONS@

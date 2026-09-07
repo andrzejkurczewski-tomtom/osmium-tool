@@ -1,0 +1,14 @@
+{
+  "extracts": [
+    {
+      "output": "a.osm",
+      "description": "Same region as the -b 0,0,1.5,10 tests",
+      "bbox": [0, 0, 1.5, 10]
+    },
+    {
+      "output": "b.osm.pbf",
+      "description": "Nodes 14, 15, 16 and way 21",
+      "bbox": [1.5, 3.5, 3, 10]
+    }
+  ]
+}
