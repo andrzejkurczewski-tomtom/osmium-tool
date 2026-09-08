@@ -1,4 +1,4 @@
-Bootstrap: library
+Bootstrap: docker
 From: ubuntu:latest
 Stage: build
 
@@ -16,8 +16,10 @@ cd /work
 git clone --depth 1 --branch v1.6.3 https://github.com/mapbox/protozero
 git clone --depth 1 https://github.com/alexeisolodovnicov-tomtom/libosmium
 
-# Check-out the libosmium patch to allow tag values longer than the 256 character limit
+# libosmium patch removing the OSM string length limit. The commit is not on any
+# branch of that fork, so it has to be fetched by SHA before it can be checked out.
 cd libosmium
+git fetch --depth 1 origin 630fadee52edfb77cbef696ed8643a4f0b89de3a
 git checkout 630fadee52edfb77cbef696ed8643a4f0b89de3a
 cd ..
 
