@@ -23,7 +23,11 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #include "extract.hpp"
 
 #include <osmium/io/writer_options.hpp>
+#include <osmium/osm/item_type.hpp>
+#include <osmium/osm/object.hpp>
 
+#include <algorithm>
+#include <iostream>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -47,7 +51,19 @@ void Extract::write(const osmium::memory::Item& item) {
     if (m_buffer.capacity() - m_buffer.committed() < item.padded_size()) {
         m_clean->apply_to(m_buffer);
         (*m_writer)(std::move(m_buffer));
-        m_buffer = osmium::memory::Buffer{buffer_size, osmium::memory::Buffer::auto_grow::no};
+        // NDSENG-9215: a single object (e.g. a way with >10 MiB of tag data)
+        // can be larger than the fixed buffer. Grow the fresh buffer to the
+        // size of that object instead of failing with "Osmium buffer is full",
+        // and report the offending object so the data owner can fix it.
+        if (item.padded_size() > buffer_size) {
+            const auto& obj = static_cast<const osmium::OSMObject&>(item);
+            std::ostringstream msg;
+            msg << "osmium extract: oversized object " << osmium::item_type_to_name(obj.type())
+                << " " << obj.id() << " (" << item.padded_size() << " bytes > "
+                << buffer_size << " byte buffer) in " << m_output_file.filename();
+            std::cerr << msg.str() << std::endl;
+        }
+        m_buffer = osmium::memory::Buffer{std::max(buffer_size, static_cast<std::size_t>(item.padded_size())), osmium::memory::Buffer::auto_grow::no};
     }
     m_buffer.push_back(item);
 }
