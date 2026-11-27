@@ -1,4 +1,4 @@
-Bootstrap: library
+Bootstrap: docker
 From: ubuntu:latest
 Stage: build
 
@@ -9,17 +9,21 @@ Stage: build
     PATH=$PATH:/work/osmium-tool-build
 
 %post
+# libosmium 2.22.0 or newer is required: older versions keep relation ids in 32 bits when they
+# look up parent relations, so extract drops relations with ids >= 2^32.
+LIBOSMIUM_VERSION=v2.23.1
+PROTOZERO_VERSION=v1.6.3
+
 apt-get update
 yes | apt-get install build-essential git libboost-program-options-dev libbz2-dev zlib1g-dev liblz4-dev libexpat1-dev cmake
 
 cd /work
-git clone --depth 1 --branch v1.6.3 https://github.com/mapbox/protozero
-git clone --depth 1 https://github.com/alexeisolodovnicov-tomtom/libosmium
+git clone --depth 1 --branch "${PROTOZERO_VERSION}" https://github.com/mapbox/protozero
+git clone --depth 1 --branch "${LIBOSMIUM_VERSION}" https://github.com/osmcode/libosmium
 
-# Check-out the libosmium patch to allow tag values longer than the 256 character limit
-cd libosmium
-git checkout 630fadee52edfb77cbef696ed8643a4f0b89de3a
-cd ..
+# Raise the libosmium string limit to allow tag values longer than the 256 character limit
+sed -i 's/max_osm_string_length = 256 \* 4/max_osm_string_length = 0x7fffffff/' libosmium/include/osmium/osm/types.hpp
+grep -q 'max_osm_string_length = 0x7fffffff' libosmium/include/osmium/osm/types.hpp || exit 1
 
 mkdir osmium-tool-build
 cd osmium-tool-build
