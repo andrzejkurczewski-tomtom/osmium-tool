@@ -1,0 +1,18 @@
+n1 v1 x10.1 y50.1 T
+n2 v1 x10.2 y50.1 T
+n3 v1 x10.2 y50.2 T
+n4 v1 x10.1 y50.2 T
+n5 v1 x10.15 y50.15 Tplace=village,name=NodePlace
+n6 v1 x20.1 y40.1 T
+n7 v1 x20.2 y40.1 T
+w1 v1 T Nn1,n2,n3,n4,n1
+w2 v1 T Nn6,n7
+r100 v1 Ttype=boundary,boundary=administrative,name=SmallPlace Mw1@outer
+r101 v1 Ttype=boundary,boundary=administrative,name=SmallParent Mw1@outer
+r200 v1 Ttype=place_chain,name=small_chain_small_members Mr100@place,r101@parent_place
+r201 v1 Ttype=place_chain,name=small_chain_big_member Mr5000000100@place,r101@parent_place
+r202 v1 Ttype=place_chain,name=small_chain_node_member Mn5@place,r101@parent_place
+r705032904 v1 Ttype=place_chain,name=outside_with_cut_id_of_big_chain Mw2@place
+r5000000100 v1 Ttype=boundary,boundary=administrative,name=BigPlace Mw1@outer
+r5000000200 v1 Ttype=place_chain,name=big_chain_small_members Mr100@place,r101@parent_place
+r5000000202 v1 Ttype=place_chain,name=big_chain_node_member Mn5@place,r101@parent_place

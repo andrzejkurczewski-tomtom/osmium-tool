@@ -35,6 +35,15 @@ check_extract_cfg(simple           input1.osm output-simple.osm "-s simple --out
 
 #-----------------------------------------------------------------------------
 
+# Relations with ids >= 2^32. The place chains are in the extract only as parents of
+# relations or nodes inside the box. r705032904 is outside the box and its id is the low 32 bits of
+# r5000000200: with libosmium < 2.22.0 r5000000200 is lost and r705032904 is added instead.
+check_extract_opl(relation-ids-64bit-complete-ways relation-ids-64bit.opl output-relation-ids-64bit.opl "-b 10.0,50.0,10.3,50.3 -s complete_ways")
+check_extract_opl(relation-ids-64bit-smart relation-ids-64bit.opl output-relation-ids-64bit.opl "-b 10.0,50.0,10.3,50.3 -s smart -S types=place_chain,boundary")
+check_extract_opl(relation-ids-64bit-smart-by-first-node-and-tags relation-ids-64bit.opl output-relation-ids-64bit.opl "-b 10.0,50.0,10.3,50.3 -s smart_by_first_node_and_tags")
+
+#-----------------------------------------------------------------------------
+
 check_extract_opl(antimeridian-east-bbox antimeridian.opl output-antimeridian-east.opl "--bbox=160,60,180,80")
 check_extract_opl(antimeridian-west-bbox antimeridian.opl output-antimeridian-west.opl "--bbox=-180,60,-160,80")
 check_extract_opl(antimeridian-east-poly antimeridian.opl output-antimeridian-east.opl "--polygon=extract/polygon-russia-east.geojson")

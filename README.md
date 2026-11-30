@@ -16,7 +16,7 @@ You need a C++14 compliant compiler.
 
 You also need the following libraries:
 
-    Libosmium (>= 2.16.0)
+    Libosmium (>= 2.22.0)
         https://osmcode.org/libosmium
         Debian/Ubuntu: libosmium2-dev
         Fedora/CentOS: libosmium-devel
